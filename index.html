@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Santuário Tycoon Ultimate 👑</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        :root {
+            --neon-gold: #ffd700;
+            --neon-purple: #b026ff;
+            --neon-blue: #00f3ff;
+            --neon-red: #ff0055;
+            --neon-orange: #ff9d00;
+            --dark-bg: #05010a;
+            --glass: rgba(15, 5, 20, 0.95);
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--dark-bg);
+            background-image: radial-gradient(circle at 50% 0%, #2a0a40 0%, #000 80%);
+            color: white;
+            overflow: hidden;
+            touch-action: none;
+            height: 100dvh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .font-magic { font-family: 'Cinzel', serif; }
+        .glass-panel { background: var(--glass); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .hidden { display: none !important; }
+
+        /* --- ANIMAÇÕES --- */
+        @keyframes pulse-shock {
+            0% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.1); filter: brightness(1.5) drop-shadow(0 0 10px yellow); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+        .anim-shock { animation: pulse-shock 0.5s infinite; }
+
+        @keyframes fire-pulse {
+            0% { transform: scale(1); filter: drop-shadow(0 0 5px orange); }
+            50% { transform: scale(1.1); filter: drop-shadow(0 0 15px red); }
+            100% { transform: scale(1); filter: drop-shadow(0 0 5px orange); }
+        }
+        .anim-fire { animation: fire-pulse 0.8s infinite; }
+
+        @keyframes impact-shake {
+            0% { transform: translate(0, 0); }
+            20% { transform: translate(-5px, 5px); }
+            40% { transform: translate(5px, -5px); }
+            60% { transform: translate(-5px, -5px); }
+            80% { transform: translate(5px, 5px); }
+            100% { transform: translate(0, 0); }
+        }
+        .screen-impact { animation: impact-shake 0.3s cubic-bezier(.36,.07,.19,.97) both; }
+
+        @keyframes level-up-pop {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .level-up-anim { animation: level-up-pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+        @keyframes float-pet {
+            0%, 100% { transform: translateY(0) rotate(5deg); }
+            50% { transform: translateY(-15px) rotate(-5deg); }
+        }
+        .pet-anim { animation: float-pet 3s ease-in-out infinite; }
+
+        /* --- ESTILOS DA ROLETA --- */
+        .reel-container {
+            background: linear-gradient(180deg, #000 0%, #1a0b2e 50%, #000 100%);
+            border-right: 1px solid #333;
+            box-shadow: inset 0 0 20px black;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .reel-locked {
+            border: 2px solid var(--neon-blue) !important;
+            box-shadow: inset 0 0 20px var(--neon-blue), 0 0 30px var(--neon-blue) !important;
+        }
+        .reel-locked::after {
+            content: 'TRAVADO';
+            position: absolute;
+            bottom: 5px; left: 0; width: 100%;
+            text-align: center;
+            font-size: 8px;
+            font-weight: bold;
+            color: var(--neon-blue);
+            animation: pulse-shock 1s infinite;
+        }
+
+        /* --- MODAIS & UI --- */
+        .modal { transition: opacity 0.3s, transform 0.3s; opacity: 0; pointer-events: none; transform: scale(0.95); }
+        .modal.active { opacity: 1; pointer-events: auto; transform: scale(1); }
+
+        .btn-spin {
+            background: linear-gradient(135deg, #ffd700 0%, #b8860b 100%);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+        .btn-spin:active { transform: scale(0.95); filter: brightness(0.8); }
+
+        /* Overlay de Vitória */
+        #event-overlay { pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+        #event-overlay.active { opacity: 1; pointer-events: auto; }
+        
+        /* Layout Flexivel para Roleta CORRIGIDO */
+        .slot-symbol-container {
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            height: 33.3333%; /* Exatamente 3 simbolos visiveis */
+            box-sizing: border-box;
+        }
+
+        /* XP Bar */
+        .xp-bar-container {
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            width: 100%;
+            margin-top: 4px;
+        }
+        .xp-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #b026ff, #00f3ff);
+            width: 0%;
+            transition: width 0.5s ease-out;
+            box-shadow: 0 0 10px #b026ff;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="particles" class="fixed inset-0 pointer-events-none z-0"></canvas>
+    
+    <!-- Music Toggle -->
+    <button onclick="toggleMusic()" id="music-btn" class="fixed top-24 right-4 z-[90] bg-black/50 p-2 rounded-full border border-gray-600 text-gray-400 hover:text-white transition hidden">
+        <i data-lucide="volume-x" class="w-5 h-5"></i>
+    </button>
+
+    <!-- WIN OVERLAY -->
+    <div id="event-overlay" class="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+        <div class="text-center transform scale-125 animate-bounce">
+            <h2 id="event-title" class="font-magic text-5xl md:text-7xl text-white drop-shadow-[0_0_20px_#ff00ff] mb-2 leading-tight">MEGA WIN</h2>
+            <p id="event-sub" class="text-yellow-300 font-bold text-3xl bg-black/80 px-8 py-2 rounded-full border border-yellow-500 shadow-[0_0_20px_gold]">+5000</p>
+        </div>
+    </div>
+    
+    <!-- LEVEL UP OVERLAY -->
+    <div id="levelup-overlay" class="fixed inset-0 z-[85] flex items-center justify-center bg-black/80 backdrop-blur-md hidden">
+        <div class="text-center level-up-anim">
+            <h2 class="font-magic text-4xl text-yellow-400 glow-gold mb-2">NÍVEL ALCANÇADO!</h2>
+            <div class="text-6xl mb-4">🆙</div>
+            <p class="text-white text-xl">Você subiu para o Nível <span id="new-level-disp" class="text-purple-400 font-bold">2</span></p>
+            <p class="text-yellow-300 mt-2 font-bold">+500 Mana Bônus!</p>
+            <button onclick="document.getElementById('levelup-overlay').classList.add('hidden')" class="mt-6 bg-purple-600 px-6 py-2 rounded-full font-bold hover:bg-purple-500 transition">Continuar</button>
+        </div>
+    </div>
+
+    <!-- UI: TOPO -->
+    <header class="flex-none p-3 z-10 bg-gradient-to-b from-black/90 to-transparent flex flex-col gap-1">
+        <div class="flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <!-- Balance -->
+                <div class="bg-gray-900/80 px-3 py-1 rounded-full border border-yellow-500/50 flex items-center gap-2 shadow-[0_0_10px_rgba(255,215,0,0.2)]">
+                    <i data-lucide="zap" class="w-4 h-4 text-yellow-400 fill-yellow-400"></i>
+                    <span id="balance-display" class="font-bold text-yellow-400 text-lg">0</span>
+                </div>
+                <!-- Combo Streak -->
+                <div id="combo-display" class="hidden bg-orange-900/50 px-3 py-1 rounded-full border border-orange-500/50 flex items-center gap-1 anim-fire">
+                    <span class="text-lg">🔥</span>
+                    <span id="combo-count" class="font-bold text-orange-400 text-sm">x2</span>
+                </div>
+                <!-- Buff Icons (Simples) -->
+                <div id="active-buffs" class="flex gap-1"></div>
+            </div>
+
+            <div class="flex gap-2">
+                 <button onclick="toggleModal('leaderboard-modal'); loadLeaderboard()" class="p-2 bg-blue-900/50 rounded-full border border-blue-500 hover:bg-blue-700 transition">
+                    <i data-lucide="trophy" class="w-5 h-5 text-blue-200"></i>
+                </button>
+                 <button onclick="toggleModal('shop-modal')" class="p-2 bg-purple-900/50 rounded-full border border-purple-500 hover:bg-purple-700 transition relative">
+                    <i data-lucide="shopping-bag" class="w-5 h-5 text-purple-200"></i>
+                </button>
+                <button onclick="checkAdminAccess()" id="admin-btn" class="hidden p-2 bg-red-900/50 rounded-full border border-red-500 hover:bg-red-700 transition animate-pulse shadow-[0_0_10px_red]">
+                    <i data-lucide="crown" class="w-5 h-5 text-red-200"></i>
+                </button>
+                <button onclick="logout()" class="p-2 bg-gray-800 rounded-full border border-gray-600">
+                    <i data-lucide="log-out" class="w-5 h-5 text-gray-400"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- XP Bar System -->
+        <div class="w-full flex items-center gap-2 px-1">
+            <div class="w-6 h-6 rounded-full bg-purple-900 border border-purple-500 flex items-center justify-center text-[10px] font-bold text-white z-10" id="level-badge">1</div>
+            <div class="xp-bar-container relative">
+                <div id="xp-fill" class="xp-bar-fill"></div>
+                <div class="absolute top-0 left-0 w-full h-full flex items-center justify-center">
+                    <span class="text-[8px] text-white/50 font-mono tracking-widest uppercase">Progresso Místico</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- JACKPOT -->
+    <div class="flex-none px-4 z-10 text-center pb-1">
+        <div class="bg-gradient-to-r from-transparent via-yellow-900/30 to-transparent border-y border-yellow-500/20 py-1">
+            <span class="text-[10px] text-yellow-600 font-bold tracking-[0.3em] uppercase block">Jackpot Global</span>
+            <span id="jackpot-display" class="font-magic text-2xl md:text-4xl text-yellow-100 glow-gold drop-shadow-md">Carregando...</span>
+        </div>
+    </div>
+
+    <!-- MAIN GAME AREA -->
+    <main class="flex-grow flex flex-col relative z-10 px-2 pb-2 min-h-0 overflow-hidden">
+        
+        <!-- Área da Máquina -->
+        <div class="flex-1 flex items-center justify-center min-h-0 mb-2 relative">
+            
+            <!-- PET COMPANION (Familiar) -->
+            <div id="pet-container" class="hidden absolute -right-2 top-10 md:right-10 md:top-20 z-30 pointer-events-none pet-anim">
+                <div class="text-6xl md:text-8xl drop-shadow-[0_0_20px_rgba(255,0,0,0.5)]">🐉</div>
+                <div class="bg-black/80 text-yellow-300 text-[10px] px-2 rounded-full absolute -bottom-2 left-1/2 -translate-x-1/2 border border-yellow-600 whitespace-nowrap">
+                    Ajudando (<span id="pet-turns">3</span>)
+                </div>
+            </div>
+
+            <div class="w-full max-w-2xl h-full bg-black/40 p-2 rounded-2xl border border-purple-900/50 shadow-2xl backdrop-blur-sm relative group flex flex-col">
+                <!-- Slots Grid -->
+                <div id="slots-grid" class="grid grid-cols-5 bg-black rounded-xl overflow-hidden relative border border-gray-800 flex-grow shadow-inner">
+                    <!-- JS Injects Reels Here -->
+                </div>
+                
+                <!-- Payline e Sombras -->
+                <div class="absolute top-1/2 left-0 w-full h-[2px] bg-red-500/40 z-20 shadow-[0_0_8px_red] pointer-events-none -translate-y-1/2"></div>
+                <div class="absolute inset-0 pointer-events-none shadow-[inset_0_0_40px_rgba(0,0,0,0.8)] z-10"></div>
+            </div>
+        </div>
+
+        <!-- Controls (Fixo no rodapé) -->
+        <div class="flex-none w-full max-w-md mx-auto flex flex-col gap-2">
+            <!-- Bet Control -->
+            <div class="flex justify-between items-center bg-black/60 p-1 px-3 rounded-full border border-gray-700/50 backdrop-blur">
+                <button onclick="adjustBet(-50)" class="w-8 h-8 bg-gray-700 rounded-full flex items-center justify-center font-bold text-white hover:bg-gray-600 active:scale-90 transition">-</button>
+                <div class="text-center">
+                    <span class="text-[10px] text-gray-500 uppercase font-bold mr-2">Aposta</span>
+                    <span id="bet-display" class="text-xl font-bold text-yellow-400">100</span>
+                </div>
+                <button onclick="adjustBet(50)" class="w-8 h-8 bg-gray-700 rounded-full flex items-center justify-center font-bold text-white hover:bg-gray-600 active:scale-90 transition">+</button>
+            </div>
+
+            <!-- SPIN BUTTON -->
+            <button id="spin-btn" onclick="startSpinSequence()" class="btn-spin w-full h-16 md:h-20 rounded-2xl font-magic text-2xl md:text-4xl font-black uppercase tracking-widest text-white border-2 border-yellow-400/50 transition flex items-center justify-center gap-3 disabled:opacity-50 disabled:grayscale">
+                <span>GIRAR</span> <i data-lucide="sparkles" class="w-6 h-6 animate-pulse"></i>
+            </button>
+            
+            <p id="game-msg" class="text-center text-xs text-purple-300 h-4 truncate">A magia aguarda...</p>
+        </div>
+    </main>
+
+    <!-- MODAL: LEADERBOARD -->
+    <div id="leaderboard-modal" class="modal fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90">
+        <div class="glass-panel w-full max-w-sm rounded-2xl p-6 relative border border-blue-500/30 max-h-[80vh] flex flex-col">
+            <button onclick="toggleModal('leaderboard-modal')" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
+            <h2 class="font-magic text-2xl text-blue-300 mb-4 flex items-center gap-2"><i data-lucide="trophy"></i> Magos Supremos</h2>
+            
+            <div id="leaderboard-list" class="space-y-2 overflow-y-auto flex-1 pr-2">
+                <div class="text-center animate-pulse text-gray-500">Consultando oráculo...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SHOP -->
+    <div id="shop-modal" class="modal fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="glass-panel w-full max-w-md rounded-2xl p-6 relative">
+            <button onclick="toggleModal('shop-modal')" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
+            <h2 class="font-magic text-2xl text-purple-300 mb-4 flex items-center gap-2"><i data-lucide="shopping-bag"></i> Loja Mística</h2>
+            
+            <div class="space-y-3">
+                <div class="bg-black/40 p-3 rounded-xl border border-purple-500/30 flex items-center gap-3 hover:bg-purple-900/10 transition">
+                    <div class="text-3xl">🧪</div>
+                    <div class="flex-grow">
+                        <h3 class="font-bold text-sm text-white">Sorte Líquida</h3>
+                        <p class="text-[10px] text-gray-400">Aumenta a sorte (5 rodadas).</p>
+                    </div>
+                    <button onclick="buyItem('luck', 500)" class="bg-purple-600 text-xs px-3 py-2 rounded-lg font-bold hover:bg-purple-500 transition shadow-lg shadow-purple-900/50">500 M</button>
+                </div>
+                <div class="bg-black/40 p-3 rounded-xl border border-blue-500/30 flex items-center gap-3 hover:bg-blue-900/10 transition">
+                    <div class="text-3xl">💎</div>
+                    <div class="flex-grow">
+                        <h3 class="font-bold text-sm text-white">Multiplicador x2</h3>
+                        <p class="text-[10px] text-gray-400">Próxima vitória vale o dobro.</p>
+                    </div>
+                    <button onclick="buyItem('multi', 1000)" class="bg-blue-600 text-xs px-3 py-2 rounded-lg font-bold hover:bg-blue-500 transition shadow-lg shadow-blue-900/50">1000 M</button>
+                </div>
+                <!-- NOVO ITEM: FAMILIAR -->
+                <div class="bg-black/40 p-3 rounded-xl border border-red-500/30 flex items-center gap-3 hover:bg-red-900/10 transition">
+                    <div class="text-3xl">🐉</div>
+                    <div class="flex-grow">
+                        <h3 class="font-bold text-sm text-white">Familiar Mágico</h3>
+                        <p class="text-[10px] text-gray-400">Dragão da Sorte (3 Rodadas). Aumenta chance de Raios!</p>
+                    </div>
+                    <button onclick="buyItem('pet', 2000)" class="bg-red-600 text-xs px-3 py-2 rounded-lg font-bold hover:bg-red-500 transition shadow-lg shadow-red-900/50">2000 M</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADMIN PANEL -->
+    <div id="admin-modal" class="modal fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/95">
+        <div class="bg-gray-900 w-full max-w-2xl max-h-[90vh] rounded-2xl border-2 border-red-600 flex flex-col overflow-hidden shadow-[0_0_50px_rgba(255,0,0,0.3)]">
+            <div class="bg-red-900/30 p-4 border-b border-red-800 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="crown" class="text-red-500 fill-red-500"></i>
+                    <h2 class="font-bold text-red-100 uppercase tracking-wider">Painel da Dona da Banca</h2>
+                </div>
+                <button onclick="toggleModal('admin-modal')" class="text-red-300 hover:text-white"><i data-lucide="x"></i></button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 p-4 bg-black/50">
+                <div class="bg-gray-800 p-3 rounded-lg border border-gray-700">
+                    <span class="text-[10px] text-gray-400 uppercase font-bold">Lucro da Casa</span>
+                    <div class="flex justify-between items-end mt-1">
+                        <span id="admin-wallet-display" class="text-xl font-bold text-green-400">0</span>
+                        <button onclick="withdrawHouse()" class="text-xs bg-green-900/50 px-3 py-1 rounded text-green-300 hover:bg-green-800 transition border border-green-700">Sacar</button>
+                    </div>
+                </div>
+                <div class="bg-gray-800 p-3 rounded-lg border border-gray-700">
+                    <span class="text-[10px] text-gray-400 uppercase font-bold">Jackpot</span>
+                    <div class="flex justify-between items-end mt-1">
+                        <span id="admin-jackpot-input" contenteditable="true" class="text-xl font-bold text-yellow-400 border-b border-dashed border-gray-600 outline-none">0</span>
+                        <button onclick="updateJackpotManually()" class="text-xs bg-yellow-900/50 px-3 py-1 rounded text-yellow-300 hover:bg-yellow-800 transition border border-yellow-700">Salvar</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-grow overflow-y-auto p-4 space-y-2 bg-black/20">
+                <h3 class="text-xs text-gray-500 uppercase font-bold mb-2">Usuários</h3>
+                <div id="admin-user-list" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AUTH SCREEN -->
+    <div id="auth-screen" class="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center p-6">
+        <h1 class="text-4xl font-magic text-yellow-500 mb-2 glow-gold">Santuário Ultimate</h1>
+        <p class="text-gray-400 text-sm mb-6 text-center max-w-xs">A sorte favorece os ousados.</p>
+        
+        <div class="w-full max-w-sm space-y-3 bg-gray-900/50 p-6 rounded-2xl border border-gray-800 backdrop-blur-md">
+            <input type="email" id="email" class="w-full bg-black border border-gray-700 rounded-lg p-3 text-white focus:border-yellow-500 outline-none transition" placeholder="Email">
+            <input type="password" id="pass" class="w-full bg-black border border-gray-700 rounded-lg p-3 text-white focus:border-yellow-500 outline-none transition" placeholder="Senha">
+            <div class="flex gap-2">
+                <button onclick="doAuth('login')" class="flex-1 bg-purple-700 py-3 rounded-lg font-bold hover:bg-purple-600 transition shadow-lg">Entrar</button>
+                <button onclick="doAuth('register')" class="flex-1 bg-gray-800 py-3 rounded-lg font-bold text-gray-300 hover:bg-gray-700 transition">Criar</button>
+            </div>
+            <p id="auth-error" class="text-red-500 text-xs text-center h-4"></p>
+        </div>
+    </div>
+
+    <!-- LOGIC -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, increment, collection, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyC2yX9J1l45zXL2vCc2B3SVT5HjV7UIanI",
+            authDomain: "jogo-56025.firebaseapp.com",
+            projectId: "jogo-56025",
+            storageBucket: "jogo-56025.firebasestorage.app",
+            messagingSenderId: "590564438008",
+            appId: "1:590564438008:web:ce49a047ed95447169300d"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // --- AUDIO ENGINE ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let musicNodes = [];
+        let isMusicPlaying = false;
+
+        window.toggleMusic = () => {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const btnIcon = document.querySelector('#music-btn i');
+            
+            if(isMusicPlaying) {
+                musicNodes.forEach(n => { try { n.stop(); } catch(e){} n.disconnect(); });
+                musicNodes = []; isMusicPlaying = false;
+                btnIcon.setAttribute('data-lucide', 'volume-x');
+            } else {
+                const freqs = [55, 110.5, 164.8]; 
+                freqs.forEach((f, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    const filter = audioCtx.createBiquadFilter();
+                    osc.type = i === 0 ? 'triangle' : 'sine';
+                    osc.frequency.value = f;
+                    osc.detune.value = (Math.random() - 0.5) * 10;
+                    filter.type = 'lowpass'; filter.frequency.value = 400;
+                    gain.gain.value = 0.05;
+                    osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start(); musicNodes.push(osc);
+                });
+                isMusicPlaying = true;
+                btnIcon.setAttribute('data-lucide', 'volume-2');
+            }
+            lucide.createIcons();
+        };
+
+        const playSound = (type) => {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const now = audioCtx.currentTime;
+
+            if (type === 'spin') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(200, now);
+                osc.frequency.exponentialRampToValueAtTime(50, now + 0.05);
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(now + 0.05);
+            }
+            else if (type === 'lock') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(80, now);
+                osc.frequency.exponentialRampToValueAtTime(10, now + 0.5); 
+                gain.gain.setValueAtTime(0.5, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(now + 0.5);
+            }
+            else if (type === 'win') {
+                [523, 659, 783, 1046].forEach((f, i) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = 'sine'; o.frequency.value = f;
+                    g.gain.setValueAtTime(0, now + i*0.1);
+                    g.gain.linearRampToValueAtTime(0.1, now + i*0.1 + 0.05);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + i*0.1 + 0.4);
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.start(now + i*0.1); o.stop(now + i*0.1 + 0.4);
+                });
+            }
+             else if (type === 'levelup') {
+                [440, 554, 659, 880, 1108].forEach((f, i) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = 'triangle'; o.frequency.value = f;
+                    g.gain.setValueAtTime(0, now + i*0.1);
+                    g.gain.linearRampToValueAtTime(0.2, now + i*0.1 + 0.05);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + i*0.1 + 0.8);
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.start(now + i*0.1); o.stop(now + i*0.1 + 0.8);
+                });
+            }
+        };
+
+        // --- GAME STATE ---
+        let currentUser = null;
+        let userData = { mana: 0, role: 'user', buffs: {}, xp: 0, level: 1 };
+        let currentBet = 100;
+        let isProcessing = false;
+        let reelElements = [];
+        let lockedReels = [false, false, false, false, false];
+        let globalStats = { jackpot: 1000000, houseWallet: 0 };
+        let comboStreak = 0; // Local streak counter (resets on reload, or we can sync it)
+
+        const symbols = [
+            { id: 'skull', char: '💀', val: 2 },
+            { id: 'moon', char: '🌑', val: 5 },
+            { id: 'eye', char: '👁️', val: 10 },
+            { id: 'potion', char: '🧪', val: 20 },
+            { id: 'ghost', char: '👻', val: 50 },
+            { id: 'diamond', char: '💎', val: 100 },
+            { id: 'lightning', char: '⚡', val: 0, special: 'sticky' }
+        ];
+
+        // --- AUTH ---
+        window.doAuth = async (type) => {
+            const email = document.getElementById('email').value.trim();
+            const pass = document.getElementById('pass').value;
+            const ADMIN_EMAIL = "admin@santuario.com";
+
+            try {
+                if(type === 'login') await signInWithEmailAndPassword(auth, email, pass);
+                else {
+                    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+                    const role = email === ADMIN_EMAIL ? 'admin' : 'user';
+                    await setDoc(doc(db, 'users', cred.user.uid), {
+                        email: email, mana: 2000, role: role, buffs: {}, xp: 0, level: 1
+                    });
+                }
+                if(audioCtx.state === 'suspended') audioCtx.resume();
+                document.getElementById('music-btn').classList.remove('hidden');
+                toggleMusic();
+            } catch(e) { document.getElementById('auth-error').innerText = e.code; }
+        };
+
+        window.logout = () => { signOut(auth); location.reload(); };
+
+        onAuthStateChanged(auth, async (user) => {
+            if(user) {
+                currentUser = user;
+                document.getElementById('auth-screen').classList.add('hidden');
+                
+                onSnapshot(doc(db, 'users', user.uid), (doc) => {
+                    userData = doc.data();
+                    // Fix for old users without XP
+                    if(userData.xp === undefined) userData.xp = 0;
+                    if(userData.level === undefined) userData.level = 1;
+                    
+                    updateUI();
+                    if(userData.role === 'admin') document.getElementById('admin-btn').classList.remove('hidden');
+                });
+
+                onSnapshot(doc(db, 'global', 'stats'), (doc) => {
+                    if(doc.exists()) {
+                        globalStats = doc.data();
+                        document.getElementById('jackpot-display').innerText = Math.floor(globalStats.jackpot).toLocaleString();
+                        document.getElementById('admin-wallet-display').innerText = Math.floor(globalStats.houseWallet).toLocaleString();
+                        document.getElementById('admin-jackpot-input').innerText = Math.floor(globalStats.jackpot);
+                    } else {
+                        setDoc(doc.ref, { jackpot: 1000000, houseWallet: 0 });
+                    }
+                });
+
+                initGrid();
+            }
+        });
+
+        // --- SLOTS MECHANIC ---
+        function initGrid() {
+            const grid = document.getElementById('slots-grid');
+            grid.innerHTML = '';
+            reelElements = [];
+            const stripLength = 24; 
+            
+            for(let i=0; i<5; i++) {
+                const col = document.createElement('div');
+                col.className = 'reel-container flex flex-col items-center justify-start h-full w-full';
+                const strip = document.createElement('div');
+                strip.className = 'flex flex-col w-full transition-transform will-change-transform';
+                strip.style.transform = 'translateY(-600%)'; 
+                
+                let html = '';
+                for(let j=0; j<stripLength; j++) {
+                    const s = symbols[Math.floor(Math.random()*symbols.length)];
+                    html += `<div class="slot-symbol-container w-full flex items-center justify-center overflow-hidden">
+                        <span class="text-[8vh] md:text-[10vh] leading-none filter drop-shadow-md ${s.id === 'lightning' ? 'anim-shock' : ''}">${s.char}</span>
+                    </div>`;
+                }
+                strip.innerHTML = html;
+                col.appendChild(strip);
+                grid.appendChild(col);
+                reelElements.push({ col, strip });
+            }
+        }
+
+        window.startSpinSequence = async () => {
+            if(isProcessing) return;
+            if(userData.mana < currentBet) { document.getElementById('game-msg').innerText = "Sem mana!"; return; }
+
+            isProcessing = true;
+            document.getElementById('spin-btn').disabled = true;
+            document.getElementById('game-msg').innerText = "A sorte foi lançada...";
+
+            // XP Logic: 10% of bet (rounded down)
+            const earnedXp = Math.floor(currentBet * 0.1);
+
+            // Deduct & Give XP
+            await updateDoc(doc(db, 'users', currentUser.uid), { 
+                mana: increment(-currentBet),
+                xp: increment(earnedXp) 
+            });
+            checkLevelUp(); // Check immediately if spin caused level up
+
+            lockedReels = [false, false, false, false, false];
+            reelElements.forEach(r => r.col.classList.remove('reel-locked'));
+
+            await performSpinRound();
+
+            isProcessing = false;
+            document.getElementById('spin-btn').disabled = false;
+        };
+
+        async function performSpinRound() {
+            const result = [];
+            const spinningIndices = [];
+            let luckBoost = userData.buffs?.luck?.count > 0 ? 0.3 : 0;
+            
+            // Pet Boost Check
+            const hasPet = userData.buffs?.pet?.count > 0;
+            if(hasPet) luckBoost += 0.4; // Huge boost from pet
+
+            for(let i=0; i<5; i++) {
+                if(lockedReels[i]) {
+                    result.push(symbols.find(s => s.id === 'lightning'));
+                } else {
+                    spinningIndices.push(i);
+                    const r = Math.random();
+                    // Probability of lightning increases with luck
+                    if(r < 0.05 + luckBoost/5) result.push(symbols.find(s => s.id === 'lightning'));
+                    else {
+                        let sym = symbols[Math.floor(Math.random() * (symbols.length-1))];
+                        if(luckBoost > 0 && Math.random() < luckBoost) sym = symbols[Math.floor(Math.random() * (symbols.length-1))]; 
+                        result.push(sym);
+                    }
+                }
+            }
+            
+            // Consume buffs
+            const updates = {};
+            if(userData.buffs?.luck?.count > 0) updates["buffs.luck.count"] = increment(-1);
+            if(hasPet) updates["buffs.pet.count"] = increment(-1);
+            
+            if(Object.keys(updates).length > 0) {
+                await updateDoc(doc(db, 'users', currentUser.uid), updates);
+            }
+
+            await animateSpin(spinningIndices, result);
+
+            let newLock = false;
+            let lightningCount = 0;
+            for(let i=0; i<5; i++) {
+                if(result[i].id === 'lightning') {
+                    lightningCount++;
+                    if(!lockedReels[i]) {
+                        newLock = true;
+                        lockedReels[i] = true;
+                        reelElements[i].col.classList.add('reel-locked');
+                        playSound('lock');
+                        document.body.classList.add('screen-impact');
+                        setTimeout(()=>document.body.classList.remove('screen-impact'), 300);
+                    }
+                }
+            }
+
+            if(newLock && lightningCount < 3) {
+                document.getElementById('game-msg').innerText = "⚡ TRAVADO! RE-SPIN! ⚡";
+                await new Promise(r => setTimeout(r, 800));
+                await performSpinRound();
+            } else {
+                checkWin(result, lightningCount);
+            }
+        }
+
+        async function animateSpin(indices, targets) {
+            indices.forEach(i => {
+                const strip = reelElements[i].strip;
+                let html = '';
+                for(let j=0; j<24; j++) {
+                    const s = symbols[Math.floor(Math.random()*symbols.length)];
+                     html += `<div class="slot-symbol-container w-full flex items-center justify-center overflow-hidden">
+                        <span class="text-[8vh] md:text-[10vh] leading-none filter drop-shadow-md ${s.id === 'lightning' ? 'anim-shock' : ''}">${s.char}</span>
+                    </div>`;
+                }
+                strip.innerHTML = html;
+                strip.style.transition = 'none';
+                strip.style.transform = 'translateY(-600%)';
+            });
+            document.body.offsetHeight; 
+
+            const promises = indices.map(i => {
+                return new Promise(resolve => {
+                    const el = reelElements[i].strip;
+                    const duration = 1000 + (i * 200);
+                    let ticks = 0;
+                    const interval = setInterval(() => { if(ticks++%3===0) playSound('spin'); }, 50);
+
+                    requestAnimationFrame(() => {
+                        el.style.transition = `transform ${duration}ms cubic-bezier(0.15, 0.9, 0.3, 1)`;
+                        el.style.transform = `translateY(0)`;
+                        const divs = el.querySelectorAll('.slot-symbol-container span');
+                        divs[1].innerHTML = targets[i].char; 
+                        divs[1].className = `text-[8vh] md:text-[10vh] leading-none filter drop-shadow-md ${targets[i].id === 'lightning' ? 'anim-shock' : ''}`;
+                        const prev = symbols[Math.floor(Math.random()*symbols.length)];
+                        divs[0].innerHTML = prev.char;
+                        divs[0].className = `text-[8vh] md:text-[10vh] leading-none filter drop-shadow-md ${prev.id === 'lightning' ? 'anim-shock' : ''}`;
+                        const next = symbols[Math.floor(Math.random()*symbols.length)];
+                        divs[2].innerHTML = next.char;
+                        divs[2].className = `text-[8vh] md:text-[10vh] leading-none filter drop-shadow-md ${next.id === 'lightning' ? 'anim-shock' : ''}`;
+                        setTimeout(() => { clearInterval(interval); resolve(); }, duration);
+                    });
+                });
+            });
+            await Promise.all(promises);
+        }
+
+        async function checkWin(result, lightningCount) {
+            let winAmount = 0;
+            let type = "";
+            let baseMultiplier = 1;
+
+            if(lightningCount >= 3) {
+                winAmount = currentBet * 50; type = "TEMPESTADE";
+            } else {
+                const counts = {};
+                result.forEach(s => counts[s.id] = (counts[s.id]||0)+1);
+                let max = 0;
+                for(let k in counts) if(counts[k] > max && k !== 'lightning') max = counts[k];
+                
+                if(max >= 3) {
+                    const mult = max === 3 ? 2 : (max === 4 ? 10 : 30);
+                    winAmount = currentBet * mult;
+                    type = max >= 4 ? "MEGA WIN" : "BIG WIN";
+                }
+            }
+
+            if(winAmount > 0) {
+                // Combo Logic
+                comboStreak++;
+                let streakMult = 1 + (comboStreak * 0.5); // x1.5, x2, x2.5...
+                winAmount = Math.floor(winAmount * streakMult);
+                type += (comboStreak > 1) ? ` (Combo x${streakMult})` : "";
+                
+                // Active Buff
+                if(userData.buffs?.multi?.active) {
+                    winAmount *= 2;
+                    await updateDoc(doc(db, 'users', currentUser.uid), { "buffs.multi.active": false });
+                    type += " + BUFF";
+                }
+                
+                // Add Win + Extra XP based on win size
+                let xpGain = Math.floor(winAmount / 100); 
+                await updateDoc(doc(db, 'users', currentUser.uid), { 
+                    mana: increment(winAmount),
+                    xp: increment(xpGain)
+                });
+                
+                showOverlay(type, winAmount);
+                playSound('win');
+                if(winAmount > currentBet * 10) createParticles(true); // Gold shower
+                else createParticles();
+                
+                document.getElementById('game-msg').innerText = `Combo! Chama acesa: x${streakMult}`;
+            } else {
+                // Reset Combo
+                comboStreak = 0;
+                document.getElementById('game-msg').innerText = "A casa agradece...";
+                
+                if(userData.buffs?.safe?.active) {
+                    const refund = Math.floor(currentBet * 0.5);
+                    await updateDoc(doc(db, 'users', currentUser.uid), { mana: increment(refund), "buffs.safe.active": false });
+                    document.getElementById('game-msg').innerText = "Seguro salvou mana!";
+                } else {
+                    const house = Math.floor(currentBet * 0.5);
+                    await updateDoc(doc(db, 'global', 'stats'), {
+                        jackpot: increment(currentBet - house),
+                        houseWallet: increment(house)
+                    });
+                }
+            }
+            updateUI();
+            checkLevelUp();
+        }
+
+        async function checkLevelUp() {
+            // Simple formula: Level N needs N * 100 XP
+            let xpNeeded = userData.level * 200;
+            if(userData.xp >= xpNeeded) {
+                // LEVEL UP!
+                let bonus = 500 * userData.level;
+                await updateDoc(doc(db, 'users', currentUser.uid), {
+                    level: increment(1),
+                    xp: increment(-xpNeeded),
+                    mana: increment(bonus)
+                });
+                
+                // Visuals
+                playSound('levelup');
+                document.getElementById('new-level-disp').innerText = userData.level + 1;
+                document.getElementById('levelup-overlay').classList.remove('hidden');
+                createParticles(true);
+            }
+        }
+
+        // --- UI UTILS ---
+        function showOverlay(title, amount) {
+            const el = document.getElementById('event-overlay');
+            document.getElementById('event-title').innerText = title;
+            document.getElementById('event-sub').innerText = `+${amount}`;
+            el.classList.add('active');
+            setTimeout(() => el.classList.remove('active'), 3000);
+        }
+
+        window.adjustBet = (v) => {
+            if(currentBet + v >= 50) {
+                currentBet += v;
+                document.getElementById('bet-display').innerText = currentBet;
+            }
+        };
+
+        function updateUI() {
+            document.getElementById('balance-display').innerText = Math.floor(userData.mana).toLocaleString();
+            
+            // Combo
+            const comboEl = document.getElementById('combo-display');
+            if(comboStreak > 1) {
+                comboEl.classList.remove('hidden');
+                document.getElementById('combo-count').innerText = "x" + (1 + (comboStreak*0.5));
+            } else {
+                comboEl.classList.add('hidden');
+            }
+
+            // Pet Visuals
+            const petEl = document.getElementById('pet-container');
+            if(userData.buffs?.pet?.count > 0) {
+                petEl.classList.remove('hidden');
+                document.getElementById('pet-turns').innerText = userData.buffs.pet.count;
+            } else {
+                petEl.classList.add('hidden');
+            }
+
+            // XP Bar
+            let xpNeeded = userData.level * 200;
+            let pct = Math.min(100, (userData.xp / xpNeeded) * 100);
+            document.getElementById('xp-fill').style.width = pct + "%";
+            document.getElementById('level-badge').innerText = userData.level;
+            
+            const buffDiv = document.getElementById('active-buffs');
+            buffDiv.innerHTML = '';
+            if(userData.buffs?.luck?.count > 0) buffDiv.innerHTML += `<span>🧪</span>`;
+            if(userData.buffs?.multi?.active) buffDiv.innerHTML += `<span>💎</span>`;
+            if(userData.buffs?.safe?.active) buffDiv.innerHTML += `<span>🛡️</span>`;
+        }
+
+        window.toggleModal = (id) => {
+            const el = document.getElementById(id);
+            if(el.classList.contains('active')) el.classList.remove('active');
+            else {
+                el.classList.add('active');
+                if(id === 'admin-modal') loadAdminData();
+            }
+        };
+
+        // --- LEADERBOARD & ADMIN ---
+        window.loadLeaderboard = async () => {
+            const list = document.getElementById('leaderboard-list');
+            list.innerHTML = '<div class="text-center animate-spin">🔮</div>';
+            
+            const snap = await getDocs(collection(db, 'users'));
+            const users = [];
+            snap.forEach(d => users.push(d.data()));
+            users.sort((a,b) => b.mana - a.mana);
+            
+            list.innerHTML = '';
+            users.slice(0, 10).forEach((u, i) => {
+                const isMe = u.email === currentUser.email;
+                list.innerHTML += `
+                    <div class="flex justify-between items-center p-2 rounded ${isMe ? 'bg-blue-900/40 border border-blue-500' : 'bg-black/30'}">
+                        <div class="flex gap-3">
+                            <span class="font-bold text-yellow-500">#${i+1}</span>
+                            <span class="text-sm text-gray-300">${u.email.split('@')[0]}</span>
+                        </div>
+                        <span class="font-bold text-yellow-400 text-sm">${Math.floor(u.mana).toLocaleString()}</span>
+                    </div>`;
+            });
+        };
+
+        window.checkAdminAccess = () => { if(userData.role === 'admin') toggleModal('admin-modal'); };
+
+        async function loadAdminData() {
+            const list = document.getElementById('admin-user-list');
+            list.innerHTML = '...';
+            const snap = await getDocs(collection(db, "users"));
+            list.innerHTML = '';
+            snap.forEach((doc) => {
+                const u = doc.data();
+                const div = document.createElement('div');
+                div.className = "bg-gray-800 p-2 rounded flex justify-between items-center border border-gray-700 text-xs";
+                div.innerHTML = `
+                    <div>
+                        <div class="text-white font-bold">${u.email}</div>
+                        <div class="text-gray-500">Saldo: ${u.mana}</div>
+                    </div>
+                    <div class="flex gap-1">
+                        <input type="number" value="${u.mana}" id="mana-${doc.id}" class="w-16 bg-black text-white p-1 rounded">
+                        <button onclick="adminUpdateUser('${doc.id}')" class="bg-blue-700 p-1 rounded">💾</button>
+                    </div>`;
+                list.appendChild(div);
+            });
+        }
+        
+        window.adminUpdateUser = async (id) => {
+            const val = document.getElementById(`mana-${id}`).value;
+            await updateDoc(doc(db, 'users', id), { mana: parseInt(val) });
+            alert('Atualizado');
+        };
+        
+        window.updateJackpotManually = async () => {
+             const val = document.getElementById('admin-jackpot-input').innerText;
+             await updateDoc(doc(db, 'global', 'stats'), { jackpot: parseInt(val) });
+             alert('Jackpot Atualizado');
+        };
+
+        window.withdrawHouse = async () => {
+             const val = globalStats.houseWallet;
+             await updateDoc(doc(db, 'global', 'stats'), { houseWallet: 0 });
+             await updateDoc(doc(db, 'users', currentUser.uid), { mana: increment(val) });
+             alert(`Sacado: ${val}`);
+        };
+
+        window.buyItem = async (type, cost) => {
+             if(userData.mana < cost) return alert("Sem mana!");
+             const up = { mana: increment(-cost) };
+             if(type==='luck') up["buffs.luck"] = { count: 5 };
+             if(type==='multi') up["buffs.multi"] = { active: true };
+             if(type==='pet') up["buffs.pet"] = { count: 3 };
+             await updateDoc(doc(db, 'users', currentUser.uid), up);
+             alert("Comprado!"); toggleModal('shop-modal');
+        };
+
+        // Particles
+        const ctx = document.getElementById('particles').getContext('2d');
+        const resize = () => { document.getElementById('particles').width = window.innerWidth; document.getElementById('particles').height = window.innerHeight; };
+        window.addEventListener('resize', resize); resize();
+        let parts = [];
+        function createParticles(gold = false) {
+            for(let i=0;i<50;i++) parts.push({
+                x:innerWidth/2,
+                y:innerHeight/2,
+                vx:(Math.random()-0.5)*(gold ? 20 : 10),
+                vy:(Math.random()-0.5)*(gold ? 20 : 10),
+                life:1,
+                c: gold ? '#ffd700' : `hsl(${Math.random()*60+40},100%,50%)`,
+                grav: gold ? 0.5 : 0.05
+            });
+        }
+        function loop() {
+            ctx.clearRect(0,0,innerWidth,innerHeight);
+            parts.forEach((p,i)=>{
+                p.x+=p.vx;
+                p.y+=p.vy;
+                if(p.grav) p.vy += p.grav;
+                p.life-=0.02;
+                ctx.globalAlpha=p.life;
+                ctx.fillStyle=p.c;
+                ctx.beginPath();
+                ctx.arc(p.x,p.y,p.grav ? 6 : 3,0,6.28);
+                ctx.fill();
+                if(p.life<=0)parts.splice(i,1)
+            });
+            requestAnimationFrame(loop);
+        }
+        loop();
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>
